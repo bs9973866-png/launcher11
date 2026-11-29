@@ -730,7 +730,8 @@ def _validated_library_artifact(artifact, source):
     if not isinstance(path, str) or not path or "\\" in path:
         raise ValueError("Library artifact has an invalid relative path.")
     relative = Path(path)
-    if relative.is_absolute() or any(part in {"", ".", ".."} for part in relative.parts):
+    if (relative.is_absolute() or relative.drive or relative.root
+            or any(part in {"", ".", ".."} or ":" in part for part in relative.parts)):
         raise ValueError("Library artifact path escapes the libraries directory.")
     url = artifact.get("url")
     parsed = urlparse(url if isinstance(url, str) else "")
