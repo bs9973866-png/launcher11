@@ -725,6 +725,59 @@ class LibraryDownloadTests(unittest.TestCase):
             self.assertTrue(result.samefile(target))
             opener.open.assert_not_called()
 
+    def test_rejects_symlinked_library_root_before_network(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            outside = root / "outside"
+            outside.mkdir()
+            linked_root = root / "libraries"
+            try:
+                linked_root.symlink_to(outside, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+            opener = Mock()
+            with self.assertRaisesRegex(ValueError, "symbolic-link directory"):
+                download_verified_library(self.artifact, linked_root, opener=opener)
+            opener.open.assert_not_called()
+            self.assertEqual(list(outside.iterdir()), [])
+
+    def test_rejects_symlinked_nested_library_directory_before_network(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            libraries = root / "libraries"
+            libraries.mkdir()
+            outside = root / "outside"
+            outside.mkdir()
+            try:
+                (libraries / "org").symlink_to(outside, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+            opener = Mock()
+            with self.assertRaisesRegex(ValueError, "symbolic-link directory"):
+                download_verified_library(self.artifact, libraries, opener=opener)
+            opener.open.assert_not_called()
+            self.assertEqual(list(outside.iterdir()), [])
+
+    def test_replaces_symlinked_library_file_without_touching_target(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            outside = root / "outside.jar"
+            outside.write_bytes(self.payload)
+            target = root / self.artifact["path"]
+            target.parent.mkdir(parents=True)
+            try:
+                target.symlink_to(outside)
+            except (OSError, NotImplementedError):
+                self.skipTest("File symlinks are unavailable on this runner.")
+            opener = Mock()
+            opener.open.return_value = FakeResponse(self.payload)
+            result = download_verified_library(self.artifact, root, opener=opener)
+            self.assertEqual(result, target)
+            opener.open.assert_called_once()
+            self.assertFalse(target.is_symlink())
+            self.assertEqual(target.read_bytes(), self.payload)
+            self.assertEqual(outside.read_bytes(), self.payload)
+
     def test_hash_mismatch_preserves_old_file_and_cleans_temp(self):
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory) / self.artifact["path"]
