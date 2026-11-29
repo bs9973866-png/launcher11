@@ -814,11 +814,44 @@ class SameHostLibraryRedirectHandler(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
+def _prepare_library_cache_target(libraries_root, relative_path):
+    """Create a library cache parent without following any symbolic-link component."""
+    root = Path(libraries_root).expanduser().absolute()
+    _reject_symlinked_directory_path(root, "Library cache path")
+    root.mkdir(parents=True, exist_ok=True)
+    _reject_symlinked_directory_path(root, "Library cache path")
+    root_resolved = root.resolve()
+
+    relative = Path(relative_path)
+    if relative.is_absolute() or not relative.parts:
+        raise ValueError("Library artifact path must remain relative to the cache.")
+
+    current = root
+    for part in relative.parts[:-1]:
+        current = current / part
+        if current.is_symlink():
+            raise ValueError("Library cache path contains a symbolic-link directory.")
+        if current.exists() and not current.is_dir():
+            raise ValueError("Library cache path contains a non-directory component.")
+        current.mkdir(exist_ok=True)
+        if current.is_symlink() or not current.is_dir():
+            raise ValueError("Library cache path contains an unsafe directory component.")
+
+    _reject_symlinked_directory_path(current, "Library cache path")
+    try:
+        current.resolve().relative_to(root_resolved)
+    except ValueError as exc:
+        raise ValueError("Library artifact path escapes the libraries directory.") from exc
+    return root, current / relative.name
+
+
 def download_verified_library(artifact, libraries_root, progress_callback=None, opener=None):
     """Download one resolved library artifact with path, host, size and SHA-1 checks.
 
     Native classifier JARs are downloaded as ordinary verified files; extraction is
     deliberately a separate step so archive paths can be validated independently.
+    Cache directory symlinks are rejected; a symlink at the destination file is
+    replaced as a link rather than followed to its target.
     """
     if not isinstance(artifact, dict):
         raise ValueError("Invalid library artifact.")
@@ -830,27 +863,26 @@ def download_verified_library(artifact, libraries_root, progress_callback=None, 
     if parsed.username is not None or parsed.password is not None:
         raise ValueError("Library download URL must not contain credentials.")
 
-    root = Path(libraries_root).resolve()
-    relative = Path(validated["path"])
-    target = (root / relative).resolve()
-    try:
-        target.relative_to(root)
-    except ValueError as exc:
-        raise ValueError("Library artifact path escapes the libraries directory.") from exc
-    root.mkdir(parents=True, exist_ok=True)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    # Re-check after directory creation to catch symlinked parent directories.
-    target = (root / relative).resolve()
-    try:
-        target.relative_to(root)
-    except ValueError as exc:
-        raise ValueError("Library artifact path escapes the libraries directory.") from exc
+    root, target = _prepare_library_cache_target(libraries_root, validated["path"])
+
+    def validate_parent():
+        _reject_symlinked_directory_path(target.parent, "Library cache path")
+        try:
+            target.parent.resolve().relative_to(root.resolve())
+        except ValueError as exc:
+            raise ValueError("Library artifact path escapes the libraries directory.") from exc
+
+    validate_parent()
+    if target.is_symlink() and target.is_dir():
+        raise ValueError("Library cache destination cannot be a directory symbolic link.")
+    if target.exists() and not target.is_file() and not target.is_symlink():
+        raise ValueError("Library cache destination is not a regular file.")
 
     expected_size = validated["size"]
     expected_sha1 = validated["sha1"]
 
     def is_verified(path):
-        if not path.is_file() or path.stat().st_size != expected_size:
+        if path.is_symlink() or not path.is_file() or path.stat().st_size != expected_size:
             return False
         digest = hashlib.sha1()
         with path.open("rb") as stream:
@@ -876,6 +908,7 @@ def download_verified_library(artifact, libraries_root, progress_callback=None, 
     downloaded = 0
     try:
         with opener.open(request, timeout=30) as response:
+            validate_parent()
             with tempfile.NamedTemporaryFile(
                 mode="wb", prefix=target.name + ".", suffix=".part",
                 dir=str(target.parent), delete=False
@@ -899,6 +932,11 @@ def download_verified_library(artifact, libraries_root, progress_callback=None, 
             )
         if digest.hexdigest() != expected_sha1:
             raise ValueError("Library artifact SHA-1 verification failed.")
+        validate_parent()
+        if target.is_symlink() and target.is_dir():
+            raise ValueError("Library cache destination cannot be a directory symbolic link.")
+        if target.exists() and not target.is_file() and not target.is_symlink():
+            raise ValueError("Library cache destination is not a regular file.")
         os.replace(temporary_path, target)
         temporary_path = None
         return target
