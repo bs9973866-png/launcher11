@@ -801,6 +801,14 @@ class LibraryDownloadTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, message):
                     download_verified_library(artifact, directory, opener=opener)
 
+    def test_rejects_drive_qualified_path_before_network(self):
+        with tempfile.TemporaryDirectory() as directory:
+            artifact = dict(self.artifact, path="C:outside.jar")
+            opener = Mock()
+            with self.assertRaisesRegex(ValueError, "escapes"):
+                download_verified_library(artifact, directory, opener=opener)
+            opener.open.assert_not_called()
+
     def test_rejects_path_escape_before_network(self):
         with tempfile.TemporaryDirectory() as directory:
             artifact = dict(self.artifact, path="../outside.jar")
