@@ -2675,6 +2675,31 @@ class LaunchPlanTests(unittest.TestCase):
                 os_name="windows", arch="x86_64"
             )
 
+    def test_rejects_symlinked_library_root_during_classpath_build(self):
+        linked_root = self.root / "linked-libraries"
+        try:
+            linked_root.symlink_to(self.libs, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Directory symlinks are unavailable on this runner.")
+        with self.assertRaisesRegex(ValueError, "symbolic-link directory"):
+            build_minecraft_classpath(
+                self.metadata, self.client, linked_root,
+                os_name="windows", arch="x86_64"
+            )
+
+    def test_rejects_symlinked_library_root_ancestor_during_classpath_build(self):
+        linked_parent = self.root / "linked-parent"
+        try:
+            linked_parent.symlink_to(self.root, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Directory symlinks are unavailable on this runner.")
+        linked_root = linked_parent / "libraries"
+        with self.assertRaisesRegex(ValueError, "symbolic-link directory"):
+            build_minecraft_classpath(
+                self.metadata, self.client, linked_root,
+                os_name="windows", arch="x86_64"
+            )
+
     def test_modern_arguments_are_substituted_and_rules_applied(self):
         plan = build_launch_plan(
             self.metadata, java_executable=self.java, client_jar=self.client,
