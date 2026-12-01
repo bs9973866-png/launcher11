@@ -2051,7 +2051,13 @@ def build_minecraft_classpath(version_metadata, client_jar, libraries_root,
         os_name, arch = _runtime_platform()
     if os_name not in _LIBRARY_OS_NAMES or arch not in _LIBRARY_ARCHES:
         raise ValueError("Unsupported target platform for Minecraft classpath.")
-    library_root = Path(libraries_root).resolve()
+    library_root_source = Path(libraries_root).expanduser().absolute()
+    # Check the lexical path before resolve(): resolving first would hide a
+    # symlinked .voidex/libraries root and make outside files look cache-local.
+    _reject_symlinked_directory_path(library_root_source, "Library classpath path")
+    if library_root_source.exists() and not library_root_source.is_dir():
+        raise ValueError("Library classpath path is not a directory.")
+    library_root = library_root_source.resolve()
     artifacts = resolve_library_artifacts(
         version_metadata, os_name=os_name, arch=arch, features=features or {}
     )
@@ -2060,11 +2066,13 @@ def build_minecraft_classpath(version_metadata, client_jar, libraries_root,
         if artifact["source"] == "native":
             continue
         relative = Path(artifact["path"])
-        lexical_candidate = library_root / relative
+        lexical_candidate = library_root_source / relative
         current = lexical_candidate
-        while current != library_root:
+        while True:
             if current.is_symlink():
                 raise ValueError("Library classpath refuses symbolic-link paths.")
+            if current == library_root_source:
+                break
             current = current.parent
         candidate = lexical_candidate.resolve()
         try:
