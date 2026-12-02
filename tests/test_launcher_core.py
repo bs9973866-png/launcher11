@@ -3010,3 +3010,67 @@ class LaunchIntegrityTests(unittest.TestCase):
                 self.skipTest("Symlinks are unavailable on this runner.")
             with self.assertRaisesRegex(ValueError, "symbolic-link"):
                 verify_cached_asset_objects(index, root / "objects")
+
+
+    def test_asset_index_rejects_symlinked_object_cache_root(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            payload = b"sound-data"
+            digest = hashlib.sha1(payload).hexdigest()
+            index = root / "index.json"
+            index.write_text(json.dumps({
+                "objects": {"sounds/test.ogg": {"hash": digest, "size": len(payload)}}
+            }), encoding="utf-8")
+            real_objects = root / "real-objects"
+            object_path = real_objects / digest[:2] / digest
+            object_path.parent.mkdir(parents=True)
+            object_path.write_bytes(payload)
+            linked_objects = root / "objects"
+            try:
+                linked_objects.symlink_to(real_objects, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+            with self.assertRaisesRegex(ValueError, "symbolic-link directory"):
+                verify_cached_asset_objects(index, linked_objects)
+
+    def test_asset_index_rejects_symlinked_object_cache_ancestor(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            payload = b"sound-data"
+            digest = hashlib.sha1(payload).hexdigest()
+            index = root / "index.json"
+            index.write_text(json.dumps({
+                "objects": {"sounds/test.ogg": {"hash": digest, "size": len(payload)}}
+            }), encoding="utf-8")
+            real_parent = root / "real-cache"
+            object_path = real_parent / "objects" / digest[:2] / digest
+            object_path.parent.mkdir(parents=True)
+            object_path.write_bytes(payload)
+            linked_parent = root / "linked-cache"
+            try:
+                linked_parent.symlink_to(real_parent, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+            with self.assertRaisesRegex(ValueError, "symbolic-link directory"):
+                verify_cached_asset_objects(index, linked_parent / "objects")
+
+    def test_asset_index_rejects_symlinked_index_parent(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            payload = b"sound-data"
+            digest = hashlib.sha1(payload).hexdigest()
+            real_index_dir = root / "real-indexes"
+            real_index_dir.mkdir()
+            (real_index_dir / "test.json").write_text(json.dumps({
+                "objects": {"sounds/test.ogg": {"hash": digest, "size": len(payload)}}
+            }), encoding="utf-8")
+            linked_index_dir = root / "linked-indexes"
+            try:
+                linked_index_dir.symlink_to(real_index_dir, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+            objects = root / "objects" / digest[:2] / digest
+            objects.parent.mkdir(parents=True)
+            objects.write_bytes(payload)
+            with self.assertRaisesRegex(ValueError, "symbolic-link directory"):
+                verify_cached_asset_objects(linked_index_dir / "test.json", root / "objects")
