@@ -2332,7 +2332,8 @@ def build_launch_plan(version_metadata, *, java_executable, client_jar,
 
 def verify_cached_asset_objects(asset_index_path, objects_root):
     """Verify every content-addressed asset object referenced by an index."""
-    index_file = Path(asset_index_path).expanduser()
+    index_file = Path(asset_index_path).expanduser().absolute()
+    _reject_symlinked_directory_path(index_file.parent, "Minecraft asset index path")
     if index_file.is_symlink() or not index_file.is_file():
         raise ValueError("Minecraft asset index is missing or unsafe.")
     try:
@@ -2341,7 +2342,15 @@ def verify_cached_asset_objects(asset_index_path, objects_root):
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError(f"Could not read Minecraft asset index: {exc}") from exc
     artifacts = resolve_asset_objects(index)
-    root = Path(objects_root).expanduser().resolve()
+
+    # Check the lexical cache path before resolving it. Resolving first would
+    # hide a symlinked objects root (or one of its ancestors) and make files
+    # outside the VOIDEX cache appear to be trusted asset objects.
+    objects_path = Path(objects_root).expanduser().absolute()
+    _reject_symlinked_directory_path(objects_path, "Minecraft asset object cache")
+    if not objects_path.is_dir():
+        raise ValueError("Minecraft asset object cache is missing or unsafe.")
+    root = objects_path.resolve()
     for artifact in artifacts:
         relative = Path(artifact["path"])
         candidate_source = root / relative
