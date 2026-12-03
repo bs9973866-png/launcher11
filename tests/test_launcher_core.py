@@ -15,7 +15,7 @@ from launcher_core import (ProcessOutputBuffer, SessionLogWriter, download_verif
                            fetch_version_manifest, fetch_version_metadata, MojangMetadataRedirectHandler,
                            resolve_asset_objects, resolve_library_artifacts, summarize_version_metadata, required_java_major,
                            extract_native_archives, verify_cached_native_archives, discover_java_candidates, validate_java_executable,
-                           build_minecraft_classpath, build_launch_plan, validate_extra_jvm_arguments, parse_extra_jvm_arguments, shutdown_block_reason,
+                           build_minecraft_classpath, build_launch_plan, summarize_minecraft_exit, validate_extra_jvm_arguments, parse_extra_jvm_arguments, shutdown_block_reason,
                            verify_cached_asset_objects, materialize_asset_index, resolve_asset_index_reference, prepare_legacy_asset_directory, verify_cached_version_json, safe_extract_temurin_zip,
                            _fetch_temurin_asset, install_temurin_runtime,
                            search_modrinth_mods, fetch_modrinth_compatible_version,
@@ -2469,6 +2469,24 @@ class ExtraJvmArgumentParsingTests(unittest.TestCase):
 
     def test_empty_argument_text_is_allowed(self):
         self.assertEqual(parse_extra_jvm_arguments("  "), [])
+
+
+class MinecraftExitSummaryTests(unittest.TestCase):
+    def test_zero_exit_is_reported_as_normal_close(self):
+        self.assertEqual(summarize_minecraft_exit(0), "Minecraft closed normally (exit code 0).")
+
+    def test_nonzero_exit_is_reported_as_error(self):
+        self.assertEqual(summarize_minecraft_exit(1), "Minecraft exited with an error (exit code 1).")
+
+    def test_crash_is_reported_even_with_zero_exit_code(self):
+        self.assertEqual(summarize_minecraft_exit(0, crashed=True), "Minecraft terminated unexpectedly (exit code 0).")
+
+    def test_invalid_exit_data_is_rejected(self):
+        for code in (True, "0", None):
+            with self.subTest(code=code), self.assertRaises(ValueError):
+                summarize_minecraft_exit(code)
+        with self.assertRaises(ValueError):
+            summarize_minecraft_exit(0, crashed=1)
 
 
 class ProcessOutputBufferTests(unittest.TestCase):
