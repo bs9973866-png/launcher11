@@ -12,7 +12,7 @@ from launcher_core import (ProcessOutputBuffer, SessionLogWriter, fetch_version_
                             download_verified_version_json, download_verified_logging_config, resolve_library_artifacts,
                             download_verified_libraries, resolve_asset_objects, materialize_asset_index, extract_native_archives, verify_cached_native_archives,
                             discover_java_candidates, validate_java_executable, required_java_major,
-                            parse_extra_jvm_arguments, build_launch_plan, shutdown_block_reason, verify_cached_asset_objects, resolve_asset_index_reference, prepare_legacy_asset_directory, verify_cached_version_json,
+                            parse_extra_jvm_arguments, build_launch_plan, shutdown_block_reason, summarize_minecraft_exit, verify_cached_asset_objects, resolve_asset_index_reference, prepare_legacy_asset_directory, verify_cached_version_json,
                             install_temurin_runtime, search_modrinth_mods,
                             fetch_modrinth_compatible_version, download_verified_modrinth_file, list_installed_mods, remove_installed_mod,
                             fetch_fabric_loader_versions, install_fabric_loader, merge_fabric_profile_metadata,
@@ -3044,8 +3044,10 @@ class MainWindow(QMainWindow):
         self._flush_minecraft_output()
         self.stop_button.setEnabled(False)
         self.launch_button.setEnabled(True)
-        self.launch_status.setText(f"Minecraft exited with code {exit_code}.")
-        self.log(f"Minecraft process finished: exit code {exit_code}, status {exit_status}.")
+        crashed = exit_status == QProcess.ExitStatus.CrashExit
+        outcome = summarize_minecraft_exit(exit_code, crashed=crashed)
+        self.launch_status.setText(outcome)
+        self.log(f"{outcome} Process status: {exit_status}.")
         self._close_session_log()
         self.minecraft_process = None
         if self._close_after_minecraft:
