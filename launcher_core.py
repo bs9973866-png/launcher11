@@ -96,6 +96,19 @@ class ProcessOutputBuffer:
         return lines
 
 
+def summarize_minecraft_exit(exit_code, crashed=False):
+    """Return a user-facing outcome for a finished Minecraft process."""
+    if not isinstance(exit_code, int) or isinstance(exit_code, bool):
+        raise ValueError("Minecraft exit code must be an integer.")
+    if not isinstance(crashed, bool):
+        raise ValueError("Minecraft crash status must be a boolean.")
+    if crashed:
+        return f"Minecraft terminated unexpectedly (exit code {exit_code})."
+    if exit_code == 0:
+        return "Minecraft closed normally (exit code 0)."
+    return f"Minecraft exited with an error (exit code {exit_code})."
+
+
 def shutdown_block_reason(active_worker_names, minecraft_running):
     """Describe why the launcher window must defer closing.
 
