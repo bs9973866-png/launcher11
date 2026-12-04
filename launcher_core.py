@@ -118,6 +118,8 @@ def shutdown_block_reason(active_worker_names, minecraft_running):
     """
     if not isinstance(active_worker_names, (list, tuple, set)):
         raise ValueError("Active worker names must be a list, tuple or set.")
+    if not isinstance(minecraft_running, bool):
+        raise ValueError("Minecraft running state must be a boolean.")
     names = tuple(
         name for name in active_worker_names
         if isinstance(name, str) and name.strip()
