@@ -201,6 +201,11 @@ class ShutdownPolicyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "list, tuple or set"):
             shutdown_block_reason(None, minecraft_running=False)
 
+    def test_invalid_minecraft_running_state_is_rejected(self):
+        for value in (None, 0, 1, "false"):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "boolean"):
+                shutdown_block_reason([], minecraft_running=value)
+
 
 class VersionMetadataTests(unittest.TestCase):
     def test_valid_metadata_summary(self):
