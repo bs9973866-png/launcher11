@@ -77,3 +77,6 @@ The local executable is written to `dist\\VOIDEX.exe`. The GitHub Actions artifa
 ## Performance note
 
 The interface avoids continuous animation and idle polling to keep background overhead low. Actual CPU/RAM usage depends on Windows, Qt, drivers, display scaling and other running software; a fixed 2–5% idle usage cannot be guaranteed.
+
+
+Shutdown policy validates the Minecraft process-running flag as an actual boolean before deciding whether window closure is allowed. Invalid state values fail closed instead of being interpreted through Python truthiness.
