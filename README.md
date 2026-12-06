@@ -80,3 +80,6 @@ The interface avoids continuous animation and idle polling to keep background ov
 
 
 Shutdown policy validates the Minecraft process-running flag as an actual boolean before deciding whether window closure is allowed. Invalid state values fail closed instead of being interpreted through Python truthiness.
+
+
+Session logs also reject symbolic links in every existing directory component of the log path, including ancestors outside the final `.voidex/logs` directory, both before and after directory creation.
