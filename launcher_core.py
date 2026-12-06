@@ -144,8 +144,10 @@ class SessionLogWriter:
             raise ValueError("Session log size limit must be an integer of at least 256 bytes.")
 
         root = Path(logs_directory).expanduser()
+        _reject_symlinked_directory_path(root, "Session log directory")
         root.mkdir(parents=True, exist_ok=True)
-        if root.is_symlink() or not root.is_dir():
+        _reject_symlinked_directory_path(root, "Session log directory")
+        if not root.is_dir():
             raise ValueError("Session log directory is not a safe directory.")
 
         stamp = started_at or datetime.now().astimezone().strftime("%Y%m%d-%H%M%S-%f")
