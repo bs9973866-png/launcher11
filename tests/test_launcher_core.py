@@ -2569,6 +2569,19 @@ class SessionLogWriterTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "already closed"):
                 writer.write("after close")
 
+    def test_session_log_rejects_symlinked_directory_ancestor(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            real_parent = root / "real-parent"
+            real_parent.mkdir()
+            linked_parent = root / "linked-parent"
+            try:
+                linked_parent.symlink_to(real_parent, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+            with self.assertRaisesRegex(ValueError, "symbolic-link directory"):
+                SessionLogWriter(linked_parent / "logs", "1.21.11", started_at="linked")
+
     def test_existing_log_is_never_overwritten(self):
         with tempfile.TemporaryDirectory() as directory:
             first = SessionLogWriter(
