@@ -96,6 +96,13 @@ class ProcessOutputBuffer:
         return lines
 
 
+def validate_offline_username(username: str) -> str:
+    """Validate a Minecraft offline-profile name using the game's ASCII rules."""
+    if not isinstance(username, str) or not re.fullmatch(r"[A-Za-z0-9_]{1,16}", username):
+        raise ValueError("Offline nickname must contain 1–16 ASCII letters, numbers or underscores.")
+    return username
+
+
 def summarize_minecraft_exit(exit_code, crashed=False):
     """Return a user-facing outcome for a finished Minecraft process."""
     if not isinstance(exit_code, int) or isinstance(exit_code, bool):
