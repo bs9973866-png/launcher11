@@ -83,3 +83,7 @@ Shutdown policy validates the Minecraft process-running flag as an actual boolea
 
 
 Session logs also reject symbolic links in every existing directory component of the log path, including ancestors outside the final `.voidex/logs` directory, both before and after directory creation.
+
+
+
+Offline profile names are validated against Minecraft's ASCII username rules (1–16 characters, letters, digits and underscore). Unicode alphanumeric characters are rejected before constructing the offline profile UUID or launch plan.
