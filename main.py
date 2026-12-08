@@ -12,7 +12,7 @@ from launcher_core import (ProcessOutputBuffer, SessionLogWriter, fetch_version_
                             download_verified_version_json, download_verified_logging_config, resolve_library_artifacts,
                             download_verified_libraries, resolve_asset_objects, materialize_asset_index, extract_native_archives, verify_cached_native_archives,
                             discover_java_candidates, validate_java_executable, required_java_major,
-                            parse_extra_jvm_arguments, build_launch_plan, shutdown_block_reason, summarize_minecraft_exit, verify_cached_asset_objects, resolve_asset_index_reference, prepare_legacy_asset_directory, verify_cached_version_json,
+                            parse_extra_jvm_arguments, build_launch_plan, shutdown_block_reason, summarize_minecraft_exit, validate_offline_username, verify_cached_asset_objects, resolve_asset_index_reference, prepare_legacy_asset_directory, verify_cached_version_json,
                             install_temurin_runtime, search_modrinth_mods,
                             fetch_modrinth_compatible_version, download_verified_modrinth_file, list_installed_mods, remove_installed_mod,
                             fetch_fabric_loader_versions, install_fabric_loader, merge_fabric_profile_metadata,
@@ -724,10 +724,7 @@ class LaunchCheckWorker(QThread):
                     f"{self.account_source} login is not implemented yet. "
                     "Switch to Offline or wait for account integration."
                 )
-            if not self.nickname or len(self.nickname) > 16:
-                raise ValueError("Enter a valid offline nickname (1–16 characters).")
-            if not all(ch.isalnum() or ch == "_" for ch in self.nickname):
-                raise ValueError("Offline nickname may contain only letters, numbers and underscore.")
+            validate_offline_username(self.nickname)
 
             home = Path.home() / ".voidex"
             version_json = home / "cache" / "versions" / self.version_id / f"{self.version_id}.json"
