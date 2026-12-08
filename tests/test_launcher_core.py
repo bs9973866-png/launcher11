@@ -15,7 +15,7 @@ from launcher_core import (ProcessOutputBuffer, SessionLogWriter, download_verif
                            fetch_version_manifest, fetch_version_metadata, MojangMetadataRedirectHandler,
                            resolve_asset_objects, resolve_library_artifacts, summarize_version_metadata, required_java_major,
                            extract_native_archives, verify_cached_native_archives, discover_java_candidates, validate_java_executable,
-                           build_minecraft_classpath, build_launch_plan, summarize_minecraft_exit, validate_extra_jvm_arguments, parse_extra_jvm_arguments, shutdown_block_reason,
+                           build_minecraft_classpath, build_launch_plan, summarize_minecraft_exit, validate_extra_jvm_arguments, parse_extra_jvm_arguments, shutdown_block_reason, validate_offline_username,
                            verify_cached_asset_objects, materialize_asset_index, resolve_asset_index_reference, prepare_legacy_asset_directory, verify_cached_version_json, safe_extract_temurin_zip,
                            _fetch_temurin_asset, install_temurin_runtime,
                            search_modrinth_mods, fetch_modrinth_compatible_version,
@@ -3110,3 +3110,21 @@ class LaunchIntegrityTests(unittest.TestCase):
             objects.write_bytes(payload)
             with self.assertRaisesRegex(ValueError, "symbolic-link directory"):
                 verify_cached_asset_objects(linked_index_dir / "test.json", root / "objects")
+
+
+
+class OfflineUsernameValidationTests(unittest.TestCase):
+    def test_accepts_valid_ascii_minecraft_names(self):
+        for username in ("Steve", "player_1", "A" * 16, "0"):
+            with self.subTest(username=username):
+                self.assertEqual(validate_offline_username(username), username)
+
+    def test_rejects_empty_overlong_and_non_ascii_names(self):
+        for username in ("", "A" * 17, "Игрок", "name-é", "has space", "a-b"):
+            with self.subTest(username=username), self.assertRaisesRegex(ValueError, "ASCII"):
+                validate_offline_username(username)
+
+    def test_rejects_non_string_names(self):
+        for username in (None, 123, True):
+            with self.subTest(username=username), self.assertRaisesRegex(ValueError, "ASCII"):
+                validate_offline_username(username)
