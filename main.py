@@ -12,7 +12,7 @@ from launcher_core import (ProcessOutputBuffer, SessionLogWriter, fetch_version_
                             download_verified_version_json, download_verified_logging_config, resolve_library_artifacts,
                             download_verified_libraries, resolve_asset_objects, materialize_asset_index, extract_native_archives, verify_cached_native_archives,
                             discover_java_candidates, validate_java_executable, required_java_major,
-                            parse_extra_jvm_arguments, build_launch_plan, shutdown_block_reason, summarize_minecraft_exit, validate_offline_username, verify_cached_asset_objects, resolve_asset_index_reference, prepare_legacy_asset_directory, verify_cached_version_json,
+                            parse_extra_jvm_arguments, build_launch_plan, shutdown_block_reason, summarize_minecraft_exit, validate_offline_username, offline_profile_uuid, verify_cached_asset_objects, resolve_asset_index_reference, prepare_legacy_asset_directory, verify_cached_version_json,
                             install_temurin_runtime, search_modrinth_mods,
                             fetch_modrinth_compatible_version, download_verified_modrinth_file, list_installed_mods, remove_installed_mod,
                             fetch_fabric_loader_versions, install_fabric_loader, merge_fabric_profile_metadata,
@@ -73,11 +73,8 @@ BACKGROUND_WORKER_ATTRIBUTES = (
 
 
 def offline_uuid(username: str) -> str:
-    """Minecraft-compatible offline profile UUID (UUID v3 / MD5)."""
-    digest = bytearray(hashlib.md5(("OfflinePlayer:" + username).encode("utf-8")).digest())
-    digest[6] = (digest[6] & 0x0F) | 0x30
-    digest[8] = (digest[8] & 0x3F) | 0x80
-    return str(uuid.UUID(bytes=bytes(digest)))
+    """Minecraft-compatible offline UUID; validation lives in launcher_core."""
+    return offline_profile_uuid(username)
 
 
 class ModrinthSearchWorker(QThread):
