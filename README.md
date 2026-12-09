@@ -87,3 +87,6 @@ Session logs also reject symbolic links in every existing directory component of
 
 
 Offline profile names are validated against Minecraft's ASCII username rules (1–16 characters, letters, digits and underscore). Unicode alphanumeric characters are rejected before constructing the offline profile UUID or launch plan.
+
+
+Offline UUID generation is centralized in the dependency-light core and validates the nickname itself before hashing. This prevents other callers from accidentally generating offline profile IDs for names that Minecraft Java rejects. The UUID remains a local offline identifier and is not an online authentication credential.
