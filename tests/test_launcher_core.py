@@ -3114,6 +3114,17 @@ class LaunchIntegrityTests(unittest.TestCase):
 
 
 class OfflineUsernameValidationTests(unittest.TestCase):
+    def test_offline_uuid_matches_minecraft_known_vector(self):
+        self.assertEqual(
+            offline_profile_uuid("Steve"),
+            "5627dd98-e6be-3c21-b8a8-e92344183641",
+        )
+
+    def test_offline_uuid_rejects_invalid_names_before_hashing(self):
+        for username in ("Игрок", "has space", "A" * 17, None):
+            with self.subTest(username=username), self.assertRaises(ValueError):
+                offline_profile_uuid(username)
+
     def test_accepts_valid_ascii_minecraft_names(self):
         for username in ("Steve", "player_1", "A" * 16, "0"):
             with self.subTest(username=username):
