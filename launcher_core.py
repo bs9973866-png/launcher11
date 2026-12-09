@@ -103,6 +103,17 @@ def validate_offline_username(username: str) -> str:
     return username
 
 
+def offline_profile_uuid(username: str) -> str:
+    """Return Minecraft's deterministic offline UUID for a validated nickname."""
+    import uuid
+
+    username = validate_offline_username(username)
+    digest = bytearray(hashlib.md5(("OfflinePlayer:" + username).encode("utf-8")).digest())
+    digest[6] = (digest[6] & 0x0F) | 0x30
+    digest[8] = (digest[8] & 0x3F) | 0x80
+    return str(uuid.UUID(bytes=bytes(digest)))
+
+
 def summarize_minecraft_exit(exit_code, crashed=False):
     """Return a user-facing outcome for a finished Minecraft process."""
     if not isinstance(exit_code, int) or isinstance(exit_code, bool):
