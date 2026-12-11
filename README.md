@@ -90,3 +90,6 @@ Offline profile names are validated against Minecraft's ASCII username rules (1â
 
 
 Offline UUID generation is centralized in the dependency-light core and validates the nickname itself before hashing. This prevents other callers from accidentally generating offline profile IDs for names that Minecraft Java rejects. The UUID remains a local offline identifier and is not an online authentication credential.
+
+
+Java runtime validation rejects non-path inputs and invalid, non-finite or non-positive timeouts before starting a subprocess. Invalid path-like objects are reported as a controlled validation error rather than leaking a low-level `TypeError`.
