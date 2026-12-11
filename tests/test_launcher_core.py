@@ -1334,10 +1334,10 @@ class NativeArchiveVerificationTests(unittest.TestCase):
 
 class JavaDiscoveryTests(unittest.TestCase):
     def test_rejects_non_path_java_executable_without_running_subprocess(self):
-        for value in (None, 21, object()):
-            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "filesystem path"):
-                validate_java_executable(value)
         with patch("launcher_core.subprocess.run") as run:
+            for value in (None, 21, object()):
+                with self.subTest(value=value), self.assertRaisesRegex(ValueError, "filesystem path"):
+                    validate_java_executable(value)
             run.assert_not_called()
 
     def test_rejects_invalid_timeout_without_running_subprocess(self):
@@ -1349,7 +1349,7 @@ class JavaDiscoveryTests(unittest.TestCase):
                     validate_java_executable(java, timeout=timeout)
 
     def test_wraps_invalid_pathlike_values_as_value_error(self):
-        class BrokenPath:
+        class BrokenPath(os.PathLike):
             def __fspath__(self):
                 raise TypeError("broken path")
         with self.assertRaisesRegex(ValueError, "path is invalid"):
