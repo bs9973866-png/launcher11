@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import codecs
 import hashlib
+import math
 import json
 import os
 import re
@@ -1696,7 +1697,15 @@ def discover_java_candidates(extra_paths=None, environ=None, path_value=None, in
 
 def validate_java_executable(executable, expected_major=None, timeout=5):
     """Run java -version safely and report the detected major version."""
-    path = Path(executable).expanduser()
+    if not isinstance(executable, (str, os.PathLike)):
+        raise ValueError("Java executable must be a filesystem path.")
+    if (not isinstance(timeout, (int, float)) or isinstance(timeout, bool)
+            or not math.isfinite(timeout) or timeout <= 0):
+        raise ValueError("Java validation timeout must be a positive finite number.")
+    try:
+        path = Path(executable).expanduser()
+    except (TypeError, ValueError, OSError) as exc:
+        raise ValueError("Java executable path is invalid.") from exc
     if not path.is_file():
         raise ValueError("Java executable does not exist or is not a file.")
     if path.name.lower() not in {"java", "java.exe"}:
