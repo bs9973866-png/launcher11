@@ -1333,6 +1333,28 @@ class NativeArchiveVerificationTests(unittest.TestCase):
 
 
 class JavaDiscoveryTests(unittest.TestCase):
+    def test_rejects_non_path_java_executable_without_running_subprocess(self):
+        for value in (None, 21, object()):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "filesystem path"):
+                validate_java_executable(value)
+        with patch("launcher_core.subprocess.run") as run:
+            run.assert_not_called()
+
+    def test_rejects_invalid_timeout_without_running_subprocess(self):
+        with tempfile.TemporaryDirectory() as directory:
+            java = Path(directory) / ("java.exe" if os.name == "nt" else "java")
+            java.write_bytes(b"")
+            for timeout in (0, -1, True, float("inf"), float("nan"), "5"):
+                with self.subTest(timeout=timeout), self.assertRaisesRegex(ValueError, "positive finite"):
+                    validate_java_executable(java, timeout=timeout)
+
+    def test_wraps_invalid_pathlike_values_as_value_error(self):
+        class BrokenPath:
+            def __fspath__(self):
+                raise TypeError("broken path")
+        with self.assertRaisesRegex(ValueError, "path is invalid"):
+            validate_java_executable(BrokenPath())
+
     def test_discovers_java_home_and_extra_path_candidates(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
