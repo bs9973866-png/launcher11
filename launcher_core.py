@@ -1699,8 +1699,12 @@ def validate_java_executable(executable, expected_major=None, timeout=5):
     """Run java -version safely and report the detected major version."""
     if not isinstance(executable, (str, os.PathLike)):
         raise ValueError("Java executable must be a filesystem path.")
+    try:
+        timeout_is_finite = math.isfinite(timeout)
+    except (OverflowError, TypeError, ValueError):
+        timeout_is_finite = False
     if (not isinstance(timeout, (int, float)) or isinstance(timeout, bool)
-            or not math.isfinite(timeout) or timeout <= 0):
+            or not timeout_is_finite or timeout <= 0):
         raise ValueError("Java validation timeout must be a positive finite number.")
     try:
         path = Path(executable).expanduser()
