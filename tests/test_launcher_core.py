@@ -1344,7 +1344,7 @@ class JavaDiscoveryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             java = Path(directory) / ("java.exe" if os.name == "nt" else "java")
             java.write_bytes(b"")
-            for timeout in (0, -1, True, float("inf"), float("nan"), "5"):
+            for timeout in (0, -1, True, float("inf"), float("nan"), "5", 10 ** 1000):
                 with self.subTest(timeout=timeout), self.assertRaisesRegex(ValueError, "positive finite"):
                     validate_java_executable(java, timeout=timeout)
 
