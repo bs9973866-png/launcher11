@@ -27,6 +27,7 @@ VERSION_METADATA_HOSTS = {MANIFEST_HOST, "launchermeta.mojang.com"}
 MAX_VERSION_MANIFEST_BYTES = 16 * 1024 * 1024
 _VERSION_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 _SHA1_RE = re.compile(r"^[0-9a-fA-F]{40}$")
+MAX_JAVA_VALIDATION_TIMEOUT_SECONDS = 300
 
 
 class ProcessOutputBuffer:
@@ -1704,8 +1705,12 @@ def validate_java_executable(executable, expected_major=None, timeout=5):
     except (OverflowError, TypeError, ValueError):
         timeout_is_finite = False
     if (not isinstance(timeout, (int, float)) or isinstance(timeout, bool)
-            or not timeout_is_finite or timeout <= 0):
-        raise ValueError("Java validation timeout must be a positive finite number.")
+            or not timeout_is_finite or timeout <= 0
+            or timeout > MAX_JAVA_VALIDATION_TIMEOUT_SECONDS):
+        raise ValueError(
+            f"Java validation timeout must be positive and no greater than "
+            f"{MAX_JAVA_VALIDATION_TIMEOUT_SECONDS} seconds."
+        )
     try:
         path = Path(executable).expanduser()
     except (TypeError, ValueError, OSError) as exc:
