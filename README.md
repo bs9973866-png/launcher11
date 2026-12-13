@@ -95,3 +95,6 @@ Offline UUID generation is centralized in the dependency-light core and validate
 Java runtime validation rejects non-path inputs and invalid, non-finite or non-positive timeouts before starting a subprocess. Invalid path-like objects are reported as a controlled validation error rather than leaking a low-level `TypeError`.
 
 Java runtime validation also rejects extremely large integer timeout values that cannot be represented as finite floating-point durations; malformed timeouts fail before any Java subprocess is started.
+
+
+Java runtime validation timeouts are limited to 300 seconds. Values above this bound are rejected before starting a subprocess, including extremely large but finite floating-point values.
