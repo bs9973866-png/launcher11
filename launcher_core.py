@@ -1708,7 +1708,7 @@ def validate_java_executable(executable, expected_major=None, timeout=5):
             or not timeout_is_finite or timeout <= 0
             or timeout > MAX_JAVA_VALIDATION_TIMEOUT_SECONDS):
         raise ValueError(
-            f"Java validation timeout must be positive and no greater than "
+            f"Java validation timeout must be positive finite and no greater than "
             f"{MAX_JAVA_VALIDATION_TIMEOUT_SECONDS} seconds."
         )
     try:
