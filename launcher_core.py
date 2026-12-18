@@ -1794,7 +1794,7 @@ def _fetch_temurin_asset(expected_major, opener=None):
         raise ValueError("Temurin metadata URL is not trusted.")
     request = urllib.request.Request(url, headers={"User-Agent": "VOIDEX-Launcher/0.5"})
     if opener is None:
-        opener = urllib.request.build_opener()
+        opener = urllib.request.build_opener(ModrinthApiRedirectHandler())
     with opener.open(request, timeout=25) as response:
         payload = response.read(MAX_TEMURIN_METADATA_BYTES + 1)
     if len(payload) > MAX_TEMURIN_METADATA_BYTES:
@@ -2438,6 +2438,22 @@ MAX_MODRINTH_MOD_BYTES = 250 * 1024 * 1024
 _MODRINTH_ID_RE = re.compile(r"^[A-Za-z0-9_-]{3,64}$")
 _MODRINTH_SHA1_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 _MODRINTH_SHA512_RE = re.compile(r"^[0-9a-fA-F]{128}$")
+
+
+class ModrinthApiRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Keep Modrinth API redirects on the official HTTPS API origin."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        parsed = urlparse(newurl)
+        try:
+            port = parsed.port
+        except ValueError:
+            port = -1
+        if (parsed.scheme != "https" or parsed.hostname != MODRINTH_API_HOST
+                or parsed.username is not None or parsed.password is not None
+                or parsed.fragment or port not in (None, 443)):
+            raise ValueError("Modrinth API redirected to an untrusted URL.")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 def _modrinth_api_json(path, params=None, opener=None):
