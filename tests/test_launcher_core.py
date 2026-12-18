@@ -18,7 +18,7 @@ from launcher_core import (ProcessOutputBuffer, SessionLogWriter, download_verif
                            build_minecraft_classpath, build_launch_plan, summarize_minecraft_exit, validate_extra_jvm_arguments, parse_extra_jvm_arguments, shutdown_block_reason, validate_offline_username, offline_profile_uuid,
                            verify_cached_asset_objects, materialize_asset_index, resolve_asset_index_reference, prepare_legacy_asset_directory, verify_cached_version_json, safe_extract_temurin_zip,
                            _fetch_temurin_asset, install_temurin_runtime,
-                           search_modrinth_mods, fetch_modrinth_compatible_version,
+                           search_modrinth_mods, fetch_modrinth_compatible_version, ModrinthApiRedirectHandler,
                            download_verified_modrinth_file, list_installed_mods,
                            remove_installed_mod, _validated_native_member_name, fetch_fabric_loader_versions, fetch_forge_loader_versions, _download_forge_installer,
                            install_fabric_loader, merge_fabric_profile_metadata, merge_forge_profile_metadata,
@@ -3161,3 +3161,37 @@ class OfflineUsernameValidationTests(unittest.TestCase):
         for username in (None, 123, True):
             with self.subTest(username=username), self.assertRaisesRegex(ValueError, "ASCII"):
                 validate_offline_username(username)
+
+
+class ModrinthApiRedirectHandlerTests(unittest.TestCase):
+    def setUp(self):
+        self.handler = ModrinthApiRedirectHandler()
+        self.request = urllib.request.Request(
+            "https://api.modrinth.com/v2/search"
+        )
+
+    def test_allows_https_redirect_on_official_api_origin(self):
+        redirected = self.handler.redirect_request(
+            self.request, None, 302, "Found", {}, 
+            "https://api.modrinth.com/v2/search?page=2",
+        )
+        self.assertEqual(
+            redirected.full_url,
+            "https://api.modrinth.com/v2/search?page=2",
+        )
+
+    def test_rejects_untrusted_redirect_targets(self):
+        targets = (
+            "http://api.modrinth.com/v2/search",
+            "https://example.com/v2/search",
+            "https://user@api.modrinth.com/v2/search",
+            "https://api.modrinth.com:444/v2/search",
+            "https://api.modrinth.com/v2/search#fragment",
+        )
+        for target in targets:
+            with self.subTest(target=target), self.assertRaisesRegex(
+                ValueError, "untrusted URL"
+            ):
+                self.handler.redirect_request(
+                    self.request, None, 302, "Found", {}, target
+                )
