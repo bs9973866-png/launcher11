@@ -98,3 +98,6 @@ Java runtime validation also rejects extremely large integer timeout values that
 
 
 Java runtime validation timeouts are limited to 300 seconds. Values above this bound are rejected before starting a subprocess, including extremely large but finite floating-point values.
+
+
+Modrinth API requests follow redirects only when the destination remains on `https://api.modrinth.com` (default HTTPS port, no embedded credentials or fragment). This prevents API metadata requests from silently trusting a redirected third-party origin.
