@@ -1763,6 +1763,22 @@ MAX_TEMURIN_ENTRIES = 100000
 MAX_TEMURIN_EXTRACTED_BYTES = 2 * 1024 * 1024 * 1024
 
 
+class TemurinMetadataRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Keep Adoptium metadata redirects on the official API HTTPS origin."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        parsed = urlparse(newurl)
+        try:
+            port = parsed.port
+        except ValueError:
+            port = -1
+        if (parsed.scheme != "https" or parsed.hostname != TEMURIN_API_HOST
+                or parsed.username is not None or parsed.password is not None
+                or parsed.fragment or port not in (None, 443) or not parsed.path):
+            raise ValueError("Temurin metadata redirected to an untrusted URL.")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 class TemurinRedirectHandler(urllib.request.HTTPRedirectHandler):
     """Allow Temurin archives to redirect only to known GitHub release hosts."""
 
@@ -1794,7 +1810,7 @@ def _fetch_temurin_asset(expected_major, opener=None):
         raise ValueError("Temurin metadata URL is not trusted.")
     request = urllib.request.Request(url, headers={"User-Agent": "VOIDEX-Launcher/0.5"})
     if opener is None:
-        opener = urllib.request.build_opener(ModrinthApiRedirectHandler())
+        opener = urllib.request.build_opener(TemurinMetadataRedirectHandler())
     with opener.open(request, timeout=25) as response:
         payload = response.read(MAX_TEMURIN_METADATA_BYTES + 1)
     if len(payload) > MAX_TEMURIN_METADATA_BYTES:
