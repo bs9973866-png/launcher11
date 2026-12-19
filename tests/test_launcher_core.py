@@ -17,7 +17,7 @@ from launcher_core import (ProcessOutputBuffer, SessionLogWriter, download_verif
                            extract_native_archives, verify_cached_native_archives, discover_java_candidates, validate_java_executable,
                            build_minecraft_classpath, build_launch_plan, summarize_minecraft_exit, validate_extra_jvm_arguments, parse_extra_jvm_arguments, shutdown_block_reason, validate_offline_username, offline_profile_uuid,
                            verify_cached_asset_objects, materialize_asset_index, resolve_asset_index_reference, prepare_legacy_asset_directory, verify_cached_version_json, safe_extract_temurin_zip,
-                           _fetch_temurin_asset, install_temurin_runtime,
+                           _fetch_temurin_asset, install_temurin_runtime, TemurinMetadataRedirectHandler,
                            search_modrinth_mods, fetch_modrinth_compatible_version, ModrinthApiRedirectHandler,
                            download_verified_modrinth_file, list_installed_mods,
                            remove_installed_mod, _validated_native_member_name, fetch_fabric_loader_versions, fetch_forge_loader_versions, _download_forge_installer,
@@ -3161,6 +3161,37 @@ class OfflineUsernameValidationTests(unittest.TestCase):
         for username in (None, 123, True):
             with self.subTest(username=username), self.assertRaisesRegex(ValueError, "ASCII"):
                 validate_offline_username(username)
+
+
+class TemurinMetadataRedirectHandlerTests(unittest.TestCase):
+    def setUp(self):
+        self.handler = TemurinMetadataRedirectHandler()
+        self.request = urllib.request.Request("https://api.adoptium.net/v3/assets/latest/21/hotspot")
+
+    def test_allows_official_adoptium_https_redirect(self):
+        redirected = self.handler.redirect_request(
+            self.request, None, 302, "Found", {},
+            "https://api.adoptium.net/v3/assets/latest/21/hotspot?page=2",
+        )
+        self.assertEqual(redirected.full_url,
+                         "https://api.adoptium.net/v3/assets/latest/21/hotspot?page=2")
+
+    def test_rejects_untrusted_metadata_redirects(self):
+        targets = (
+            "http://api.adoptium.net/v3/assets",
+            "https://api.modrinth.com/v2/search",
+            "https://example.com/metadata",
+            "https://user@api.adoptium.net/v3/assets",
+            "https://api.adoptium.net:444/v3/assets",
+            "https://api.adoptium.net/v3/assets#fragment",
+        )
+        for target in targets:
+            with self.subTest(target=target), self.assertRaisesRegex(
+                ValueError, "untrusted URL"
+            ):
+                self.handler.redirect_request(
+                    self.request, None, 302, "Found", {}, target
+                )
 
 
 class ModrinthApiRedirectHandlerTests(unittest.TestCase):
