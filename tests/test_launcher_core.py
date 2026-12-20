@@ -3211,6 +3211,18 @@ class ModrinthApiRedirectHandlerTests(unittest.TestCase):
             "https://api.modrinth.com/v2/search?page=2",
         )
 
+    def test_default_modrinth_api_opener_installs_redirect_guard(self):
+        payload = json.dumps({"hits": []}).encode("utf-8")
+        with patch("launcher_core.urllib.request.build_opener") as build_opener:
+            build_opener.return_value.open.return_value = io.BytesIO(payload)
+            results = search_modrinth_mods("", "1.21.11")
+
+        self.assertEqual(results, [])
+        build_opener.assert_called_once()
+        self.assertIsInstance(
+            build_opener.call_args.args[0], ModrinthApiRedirectHandler
+        )
+
     def test_rejects_untrusted_redirect_targets(self):
         targets = (
             "http://api.modrinth.com/v2/search",
