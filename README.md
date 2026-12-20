@@ -100,7 +100,7 @@ Java runtime validation also rejects extremely large integer timeout values that
 Java runtime validation timeouts are limited to 300 seconds. Values above this bound are rejected before starting a subprocess, including extremely large but finite floating-point values.
 
 
-Modrinth API requests follow redirects only when the destination remains on `https://api.modrinth.com` (default HTTPS port, no embedded credentials or fragment). This prevents API metadata requests from silently trusting a redirected third-party origin.
+The default Modrinth API opener installs `ModrinthApiRedirectHandler`, so redirects are followed only when the destination remains on `https://api.modrinth.com` (default HTTPS port, no embedded credentials or fragment). Injected openers remain available for deterministic tests. This prevents API metadata requests from silently trusting a redirected third-party origin.
 
 
 Temurin release-metadata requests use a dedicated redirect policy: redirects must remain on the official `https://api.adoptium.net` origin. Downloaded JDK archives use a separate allowlist for official GitHub release asset hosts; the metadata policy is not reused for archive downloads.
