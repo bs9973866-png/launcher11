@@ -2484,7 +2484,7 @@ def _modrinth_api_json(path, params=None, opener=None):
         url, headers={"User-Agent": "VOIDEX-Launcher/0.6 (mod browser)"}
     )
     if opener is None:
-        opener = urllib.request.build_opener()
+        opener = urllib.request.build_opener(ModrinthApiRedirectHandler())
     with opener.open(request, timeout=25) as response:
         payload = response.read(MAX_MODRINTH_RESPONSE_BYTES + 1)
     if len(payload) > MAX_MODRINTH_RESPONSE_BYTES:
