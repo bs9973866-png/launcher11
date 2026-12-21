@@ -12,7 +12,7 @@ import subprocess
 import urllib.request
 
 from launcher_core import (ProcessOutputBuffer, SessionLogWriter, download_verified_client, download_verified_logging_config, download_verified_library, download_verified_libraries, download_verified_version_json,
-                           fetch_version_manifest, fetch_version_metadata, MojangMetadataRedirectHandler,
+                           fetch_version_manifest, fetch_version_metadata, MojangMetadataRedirectHandler, MojangRedirectHandler,
                            resolve_asset_objects, resolve_library_artifacts, summarize_version_metadata, required_java_major,
                            extract_native_archives, verify_cached_native_archives, discover_java_candidates, validate_java_executable,
                            build_minecraft_classpath, build_launch_plan, summarize_minecraft_exit, validate_extra_jvm_arguments, parse_extra_jvm_arguments, shutdown_block_reason, validate_offline_username, offline_profile_uuid,
@@ -222,6 +222,18 @@ class VersionMetadataTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             summarize_version_metadata(data)
 
+    def test_rejects_noncanonical_mojang_client_urls(self):
+        for url in (
+            "https://user@piston-data.mojang.com/client.jar",
+            "https://piston-data.mojang.com:444/client.jar",
+            "https://piston-data.mojang.com/client.jar#fragment",
+            "https://piston-data.mojang.com/client.jar:bad",
+        ):
+            data = sample_metadata()
+            data["downloads"]["client"]["url"] = url
+            with self.subTest(url=url), self.assertRaisesRegex(ValueError, "trusted HTTPS"):
+                summarize_version_metadata(data)
+
     def test_rejects_bad_checksum(self):
         data = sample_metadata()
         data["downloads"]["client"]["sha1"] = "not-a-checksum"
@@ -358,6 +370,18 @@ class ClientDownloadTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "trusted"):
                 download_verified_client(bad, Path(directory) / "client.jar", opener=opener)
             opener.open.assert_not_called()
+
+    def test_client_redirect_rejects_noncanonical_mojang_urls(self):
+        handler = MojangRedirectHandler()
+        request = urllib.request.Request(self.summary["client_url"])
+        for target in (
+            "https://user@piston-data.mojang.com/client.jar",
+            "https://piston-data.mojang.com:444/client.jar",
+            "https://piston-data.mojang.com/client.jar#fragment",
+            "http://piston-data.mojang.com/client.jar",
+        ):
+            with self.subTest(target=target), self.assertRaisesRegex(ValueError, "untrusted host"):
+                handler.redirect_request(request, None, 302, "Found", {}, target)
 
     def test_rejects_oversized_download(self):
         with tempfile.TemporaryDirectory() as directory:

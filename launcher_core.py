@@ -341,9 +341,8 @@ def summarize_version_metadata(metadata: dict) -> dict:
     if not isinstance(client, dict):
         raise ValueError("This version metadata has no client JAR download.")
     url = client.get("url")
-    parsed = urlparse(url if isinstance(url, str) else "")
-    if parsed.scheme != "https" or parsed.hostname not in {"piston-data.mojang.com", "launcher.mojang.com"}:
-        raise ValueError("Client JAR URL is not on Mojang's HTTPS download host.")
+    if not _trusted_client_download_url(url):
+        raise ValueError("Client JAR URL is not on Mojang's trusted HTTPS download host.")
     sha1 = client.get("sha1")
     if not isinstance(sha1, str) or not _SHA1_RE.fullmatch(sha1):
         raise ValueError("Client JAR metadata contains an invalid SHA-1 checksum.")
@@ -369,12 +368,29 @@ CLIENT_DOWNLOAD_HOSTS = {"piston-data.mojang.com", "launcher.mojang.com"}
 DOWNLOAD_CHUNK_SIZE = 256 * 1024
 
 
+def _trusted_client_download_url(value):
+    """Accept only canonical HTTPS URLs on Mojang's client-download hosts."""
+    parsed = urlparse(value if isinstance(value, str) else "")
+    try:
+        port = parsed.port
+    except ValueError:
+        return False
+    return (
+        parsed.scheme == "https"
+        and parsed.hostname in CLIENT_DOWNLOAD_HOSTS
+        and parsed.username is None
+        and parsed.password is None
+        and parsed.fragment == ""
+        and port in (None, 443)
+        and bool(parsed.path)
+    )
+
+
 class MojangRedirectHandler(urllib.request.HTTPRedirectHandler):
-    """Prevent trusted metadata URLs from redirecting to arbitrary hosts."""
+    """Keep client JAR redirects on canonical Mojang HTTPS download origins."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        parsed = urlparse(newurl)
-        if parsed.scheme != "https" or parsed.hostname not in CLIENT_DOWNLOAD_HOSTS:
+        if not _trusted_client_download_url(newurl):
             raise ValueError("Mojang download redirected to an untrusted host.")
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
@@ -401,8 +417,7 @@ def download_verified_client(summary, destination, progress_callback=None, opene
     if not isinstance(summary, dict):
         raise ValueError("Invalid client download summary.")
     url = summary.get("client_url")
-    parsed = urlparse(url if isinstance(url, str) else "")
-    if parsed.scheme != "https" or parsed.hostname not in CLIENT_DOWNLOAD_HOSTS:
+    if not _trusted_client_download_url(url):
         raise ValueError("Client download URL is not trusted.")
     expected_sha1 = summary.get("client_sha1")
     expected_size = summary.get("client_size")
