@@ -850,7 +850,7 @@ def resolve_library_artifacts(version_metadata, os_name="windows",
 
 
 class SameHostLibraryRedirectHandler(urllib.request.HTTPRedirectHandler):
-    """Allow library downloads to redirect only over HTTPS to the original host."""
+    """Allow library redirects only to the same canonical HTTPS origin."""
 
     def __init__(self, original_host):
         super().__init__()
@@ -860,9 +860,14 @@ class SameHostLibraryRedirectHandler(urllib.request.HTTPRedirectHandler):
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         parsed = urlparse(newurl)
+        try:
+            port = parsed.port
+        except ValueError:
+            port = -1
         if (parsed.scheme != "https" or parsed.hostname is None
                 or parsed.hostname.lower() != self.original_host
-                or parsed.username is not None or parsed.password is not None):
+                or parsed.username is not None or parsed.password is not None
+                or port not in (None, 443) or parsed.fragment or not parsed.path):
             raise ValueError("Library download redirected outside its original HTTPS host.")
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
