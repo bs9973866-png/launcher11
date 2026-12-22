@@ -854,6 +854,21 @@ class LibraryDownloadTests(unittest.TestCase):
             with self.subTest(url=url), self.assertRaisesRegex(ValueError, "redirected"):
                 handler.redirect_request(request, None, 302, "Found", {}, url)
 
+    def test_redirect_handler_rejects_noncanonical_same_host_urls(self):
+        from launcher_core import SameHostLibraryRedirectHandler
+        handler = SameHostLibraryRedirectHandler("libraries.minecraft.net")
+        request = urllib.request.Request(self.artifact["url"])
+        targets = (
+            "https://libraries.minecraft.net:444/file.jar",
+            "https://user@libraries.minecraft.net/file.jar",
+            "https://libraries.minecraft.net/file.jar#fragment",
+            "https://libraries.minecraft.net",
+            "https://libraries.minecraft.net:invalid/file.jar",
+        )
+        for url in targets:
+            with self.subTest(url=url), self.assertRaisesRegex(ValueError, "redirected"):
+                handler.redirect_request(request, None, 302, "Found", {}, url)
+
 
 class LibraryBatchDownloadTests(unittest.TestCase):
     def make_artifact(self, name, payload):
