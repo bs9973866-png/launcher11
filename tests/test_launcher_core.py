@@ -227,7 +227,7 @@ class VersionMetadataTests(unittest.TestCase):
             "https://user@piston-data.mojang.com/client.jar",
             "https://piston-data.mojang.com:444/client.jar",
             "https://piston-data.mojang.com/client.jar#fragment",
-            "https://piston-data.mojang.com/client.jar:bad",
+            "https://piston-data.mojang.com:bad/client.jar",
         ):
             data = sample_metadata()
             data["downloads"]["client"]["url"] = url
