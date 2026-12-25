@@ -11,7 +11,7 @@ from unittest.mock import Mock, patch
 import subprocess
 import urllib.request
 
-from launcher_core import (ProcessOutputBuffer, SessionLogWriter, download_verified_client, download_verified_logging_config, download_verified_library, download_verified_libraries, download_verified_version_json,
+from launcher_core import (ProcessOutputBuffer, SessionLogWriter, redact_sensitive_text, download_verified_client, download_verified_logging_config, download_verified_library, download_verified_libraries, download_verified_version_json,
                            fetch_version_manifest, fetch_version_metadata, MojangMetadataRedirectHandler, MojangRedirectHandler,
                            resolve_asset_objects, resolve_library_artifacts, summarize_version_metadata, required_java_major,
                            extract_native_archives, verify_cached_native_archives, discover_java_candidates, validate_java_executable,
@@ -2611,6 +2611,36 @@ class ProcessOutputBufferTests(unittest.TestCase):
         for value in (0, -1, True, 1.5, "8"):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 ProcessOutputBuffer(max_line_chars=value)
+
+
+class SensitiveLogRedactionTests(unittest.TestCase):
+    def test_redacts_oauth_assignments_authorization_and_cli_tokens(self):
+        sample = (
+            '{"accessToken":"access-secret-123", "refresh_token": "refresh-secret-456"} '
+            'Authorization: Bearer authorization-secret-789 '
+            '--accessToken cli-secret-000 '
+            'Bearer standalone-bearer-secret-111 '
+            'username=Steve'
+        )
+        redacted = redact_sensitive_text(sample)
+        for secret in (
+            "access-secret-123", "refresh-secret-456",
+            "authorization-secret-789", "cli-secret-000",
+            "standalone-bearer-secret-111",
+        ):
+            self.assertNotIn(secret, redacted)
+        self.assertGreaterEqual(redacted.count("[REDACTED]"), 5)
+        self.assertIn("username=Steve", redacted)
+
+    def test_session_log_persists_redacted_content(self):
+        with tempfile.TemporaryDirectory() as directory:
+            writer = SessionLogWriter(directory, "1.21.11", started_at="redaction")
+            writer.write('accessToken="sensitive-value-123"')
+            path = writer.path
+            writer.close()
+            content = path.read_text(encoding="utf-8")
+            self.assertIn("[REDACTED]", content)
+            self.assertNotIn("sensitive-value-123", content)
 
 
 class SessionLogWriterTests(unittest.TestCase):
