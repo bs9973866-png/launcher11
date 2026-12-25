@@ -8,7 +8,7 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
-from launcher_core import (ProcessOutputBuffer, SessionLogWriter, fetch_version_manifest, fetch_version_metadata, summarize_version_metadata, download_verified_client,
+from launcher_core import (ProcessOutputBuffer, SessionLogWriter, redact_sensitive_text, fetch_version_manifest, fetch_version_metadata, summarize_version_metadata, download_verified_client,
                             download_verified_version_json, download_verified_logging_config, resolve_library_artifacts,
                             download_verified_libraries, resolve_asset_objects, materialize_asset_index, extract_native_archives, verify_cached_native_archives,
                             discover_java_candidates, validate_java_executable, required_java_major,
@@ -3168,11 +3168,12 @@ class MainWindow(QMainWindow):
         event.accept()
 
     def log(self, message):
+        safe_message = redact_sensitive_text(message)
         if hasattr(self, "console"):
-            self.console.appendPlainText(f"[VOIDEX] {message}")
+            self.console.appendPlainText(f"[VOIDEX] {safe_message}")
         if self.session_log is not None:
             try:
-                self.session_log.write(str(message))
+                self.session_log.write(safe_message)
             except Exception as exc:
                 writer = self.session_log
                 self.session_log = None
