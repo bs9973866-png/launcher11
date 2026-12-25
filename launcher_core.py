@@ -27,6 +27,22 @@ VERSION_METADATA_HOSTS = {MANIFEST_HOST, "launchermeta.mojang.com"}
 MAX_VERSION_MANIFEST_BYTES = 16 * 1024 * 1024
 _VERSION_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 _SHA1_RE = re.compile(r"^[0-9a-fA-F]{40}$")
+
+_SECRET_LOG_PATTERNS = (
+    re.compile(r"(?i)\b(?:access[_-]?token|refresh[_-]?token|client[_-]?token|id[_-]?token)\b\s*[:=]\s*\"?[A-Za-z0-9._~+/-]{8,}"),
+    re.compile(r"(?i)\bauthorization\b\s*[:=]\s*\"?\s*bearer\s+[A-Za-z0-9._~+/-]{8,}={0,2}"),
+    re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/-]{16,}={0,2}"),
+    re.compile(r"(?i)--(?:access|refresh|client)[_-]?token\s+\S+"),
+)
+
+
+def redact_sensitive_text(message) -> str:
+    """Redact common OAuth and bearer-token forms before displaying or persisting logs."""
+    text = str(message)
+    for pattern in _SECRET_LOG_PATTERNS:
+        text = pattern.sub("[REDACTED]", text)
+    return text
+
 MAX_JAVA_VALIDATION_TIMEOUT_SECONDS = 300
 
 
@@ -188,8 +204,7 @@ class SessionLogWriter:
             raise ValueError("Session log is already closed.")
         if self._truncated:
             return
-        if not isinstance(message, str):
-            message = str(message)
+        message = redact_sensitive_text(message)
         message = message.replace("\x00", "\\0")
         lines = message.splitlines() or [""]
         timestamp = datetime.now().astimezone().isoformat(timespec="milliseconds")
