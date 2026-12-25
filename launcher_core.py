@@ -29,7 +29,7 @@ _VERSION_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 _SHA1_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 
 _SECRET_LOG_PATTERNS = (
-    re.compile(r"(?i)\b(?:access[_-]?token|refresh[_-]?token|client[_-]?token|id[_-]?token)\b\s*[:=]\s*\"?[A-Za-z0-9._~+/-]{8,}"),
+    re.compile(r"(?i)\b(?:access[_-]?token|refresh[_-]?token|client[_-]?token|id[_-]?token)\b\"?\s*[:=]\s*\"?[A-Za-z0-9._~+/-]{8,}"),
     re.compile(r"(?i)\bauthorization\b\s*[:=]\s*\"?\s*bearer\s+[A-Za-z0-9._~+/-]{8,}={0,2}"),
     re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/-]{16,}={0,2}"),
     re.compile(r"(?i)--(?:access|refresh|client)[_-]?token\s+\S+"),
