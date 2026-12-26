@@ -2843,6 +2843,35 @@ class LaunchPlanTests(unittest.TestCase):
         self.assertTrue(Path(plan["argv"][0]).samefile(self.java))
         self.assertEqual(plan["cwd"], str(self.game.resolve()))
 
+    def test_compact_player_uuid_is_accepted_and_normalized(self):
+        self.auth["uuid"] = "12345678123412341234123456789abc"
+        plan = build_launch_plan(
+            self.metadata, java_executable=self.java, client_jar=self.client,
+            libraries_root=self.libs, natives_directory=self.natives,
+            game_directory=self.game, assets_root=self.assets, auth=self.auth,
+            java_validation={"compatible": True, "path": str(self.java)},
+            os_name="windows", arch="x86_64",
+        )
+        self.assertEqual(
+            plan["game_arguments"],
+            ["--username", "PlayerOne", "--uuid", "12345678123412341234123456789abc",
+             "--gameDir", str(self.game.resolve()), "--width", "1280"],
+        )
+
+    def test_invalid_player_uuids_are_rejected_before_launch_planning(self):
+        for invalid_uuid in ("not-a-uuid", "1234", "12345678-1234-1234-1234-123456789abz",
+                             "12345678-1234-1234-1234-123456789abc-extra"):
+            with self.subTest(uuid=invalid_uuid):
+                auth = dict(self.auth, uuid=invalid_uuid)
+                with self.assertRaisesRegex(ValueError, "invalid player UUID"):
+                    build_launch_plan(
+                        self.metadata, java_executable=self.java, client_jar=self.client,
+                        libraries_root=self.libs, natives_directory=self.natives,
+                        game_directory=self.game, assets_root=self.assets, auth=auth,
+                        java_validation={"compatible": True, "path": str(self.java)},
+                        os_name="windows", arch="x86_64",
+                    )
+
     def test_argument_rules_exclude_other_platform(self):
         metadata = dict(self.metadata)
         metadata["arguments"] = {
