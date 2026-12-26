@@ -27,6 +27,7 @@ VERSION_METADATA_HOSTS = {MANIFEST_HOST, "launchermeta.mojang.com"}
 MAX_VERSION_MANIFEST_BYTES = 16 * 1024 * 1024
 _VERSION_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 _SHA1_RE = re.compile(r"^[0-9a-fA-F]{40}$")
+_PLAYER_UUID_RE = re.compile(r"^(?:[0-9a-fA-F]{32}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$")
 
 _SECRET_LOG_PATTERNS = (
     re.compile(r"(?i)\b(?:access[_-]?token|refresh[_-]?token|client[_-]?token|id[_-]?token)\b\"?\s*[:=]\s*\"?[A-Za-z0-9._~+/-]{8,}"),
@@ -2293,6 +2294,10 @@ def build_launch_plan(version_metadata, *, java_executable, client_jar,
     if not isinstance(auth, dict) or any(not isinstance(auth.get(key), str) or not auth[key]
                                          for key in required_auth):
         raise ValueError("Account session is incomplete; authenticate or provide an explicit offline session.")
+    player_uuid = auth["uuid"]
+    if not _PLAYER_UUID_RE.fullmatch(player_uuid):
+        raise ValueError("Account session contains an invalid player UUID.")
+    compact_player_uuid = player_uuid.replace("-", "")
 
     java_major = required_java_major(version_metadata)
     validation = java_validation or validate_java_executable(java_executable, java_major)
@@ -2339,10 +2344,10 @@ def build_launch_plan(version_metadata, *, java_executable, client_jar,
         "game_assets": str(Path(game_assets_directory).expanduser().resolve()
                             if game_assets_directory is not None
                             else assets_path / "virtual" / "legacy"),
-        "auth_uuid": auth["uuid"].replace("-", ""),
+        "auth_uuid": compact_player_uuid,
         "auth_access_token": auth["access_token"],
         # Older clients expect token:<access token>:<compact UUID> as one argument.
-        "auth_session": "token:" + auth["access_token"] + ":" + auth["uuid"].replace("-", ""),
+        "auth_session": "token:" + auth["access_token"] + ":" + compact_player_uuid,
         "user_type": auth["user_type"],
         "version_type": str(version_type),
         "natives_directory": str(natives_path),
