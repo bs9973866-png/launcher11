@@ -540,6 +540,24 @@ class VersionJsonCacheTests(unittest.TestCase):
                 )
             opener.open.assert_not_called()
 
+    def test_rejects_noncanonical_mojang_metadata_urls_before_network(self):
+        invalid_urls = (
+            "https://piston-meta.mojang.com:444/v1/packages/example/version.json",
+            "https://user@piston-meta.mojang.com/v1/packages/example/version.json",
+            "https://piston-meta.mojang.com/v1/packages/example/version.json#fragment",
+            "https://piston-meta.mojang.com",
+            "https://piston-meta.mojang.com:bad/v1/packages/example/version.json",
+        )
+        for url in invalid_urls:
+            with self.subTest(url=url), tempfile.TemporaryDirectory() as directory:
+                opener = Mock()
+                with self.assertRaisesRegex(ValueError, "canonical Mojang HTTPS metadata host"):
+                    download_verified_version_json(
+                        url, self.sha1, Path(directory) / "version.json",
+                        opener=opener,
+                    )
+                opener.open.assert_not_called()
+
     def test_downloads_version_json_from_legacy_mojang_metadata_host(self):
         with tempfile.TemporaryDirectory() as directory:
             opener = Mock()

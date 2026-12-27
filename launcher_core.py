@@ -650,9 +650,11 @@ MAX_VERSION_JSON_BYTES = 16 * 1024 * 1024
 def download_verified_version_json(metadata_url, expected_sha1, destination,
                                    progress_callback=None, opener=None):
     """Download, hash-check and parse a Mojang version JSON before atomic caching."""
-    parsed = urlparse(metadata_url if isinstance(metadata_url, str) else "")
-    if parsed.scheme != "https" or parsed.hostname not in VERSION_METADATA_HOSTS:
-        raise ValueError("Version JSON URL must use Mojang's HTTPS metadata host.")
+    if not _trusted_mojang_metadata_url(metadata_url):
+        raise ValueError(
+            "Version JSON URL must use a canonical Mojang HTTPS metadata host "
+            "(default port, no credentials or fragments, and a non-empty path)."
+        )
     if not isinstance(expected_sha1, str) or not _SHA1_RE.fullmatch(expected_sha1):
         raise ValueError("Invalid expected version JSON SHA-1 checksum.")
 
