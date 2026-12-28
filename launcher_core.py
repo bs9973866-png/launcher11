@@ -658,8 +658,14 @@ def download_verified_version_json(metadata_url, expected_sha1, destination,
     if not isinstance(expected_sha1, str) or not _SHA1_RE.fullmatch(expected_sha1):
         raise ValueError("Invalid expected version JSON SHA-1 checksum.")
 
-    target = Path(destination)
+    target = Path(destination).expanduser()
+    _reject_symlinked_directory_path(target.parent, "Version metadata cache path")
     target.parent.mkdir(parents=True, exist_ok=True)
+    _reject_symlinked_directory_path(target.parent, "Version metadata cache path")
+    if target.is_symlink() and target.is_dir():
+        raise ValueError("Version metadata cache destination cannot be a directory symbolic link.")
+    if target.exists() and not target.is_file() and not target.is_symlink():
+        raise ValueError("Version metadata cache destination is not a regular file.")
 
     def validate_file(path):
         return verify_cached_version_json(path, expected_sha1)
