@@ -558,6 +558,25 @@ class VersionJsonCacheTests(unittest.TestCase):
                     )
                 opener.open.assert_not_called()
 
+    def test_rejects_symlinked_metadata_cache_parent_before_network(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            outside = root / "outside"
+            outside.mkdir()
+            linked = root / "linked"
+            try:
+                linked.symlink_to(outside, target_is_directory=True)
+            except (OSError, NotImplementedError) as exc:
+                self.skipTest(f"Directory symlinks are unavailable: {exc}")
+
+            opener = Mock()
+            with self.assertRaisesRegex(ValueError, "symbolic-link directory"):
+                download_verified_version_json(
+                    self.url, self.sha1, linked / "version.json", opener=opener
+                )
+            opener.open.assert_not_called()
+            self.assertEqual(list(outside.iterdir()), [])
+
     def test_downloads_version_json_from_legacy_mojang_metadata_host(self):
         with tempfile.TemporaryDirectory() as directory:
             opener = Mock()
