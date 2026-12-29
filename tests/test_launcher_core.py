@@ -15,7 +15,7 @@ from launcher_core import (ProcessOutputBuffer, SessionLogWriter, redact_sensiti
                            fetch_version_manifest, fetch_version_metadata, MojangMetadataRedirectHandler, MojangRedirectHandler,
                            resolve_asset_objects, resolve_library_artifacts, summarize_version_metadata, required_java_major,
                            extract_native_archives, verify_cached_native_archives, discover_java_candidates, validate_java_executable,
-                           build_minecraft_classpath, build_launch_plan, summarize_minecraft_exit, validate_extra_jvm_arguments, parse_extra_jvm_arguments, shutdown_block_reason, validate_offline_username, offline_profile_uuid,
+                           build_minecraft_classpath, build_launch_plan, summarize_minecraft_exit, validate_extra_jvm_arguments, parse_extra_jvm_arguments, shutdown_block_reason, validate_offline_username, offline_profile_uuid, minecraft_process_environment,
                            verify_cached_asset_objects, materialize_asset_index, resolve_asset_index_reference, prepare_legacy_asset_directory, verify_cached_version_json, safe_extract_temurin_zip,
                            _fetch_temurin_asset, install_temurin_runtime, TemurinMetadataRedirectHandler,
                            search_modrinth_mods, fetch_modrinth_compatible_version, ModrinthApiRedirectHandler,
@@ -177,6 +177,23 @@ class MojangManifestFetchTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "trusted HTTPS metadata host"):
             fetch_version_metadata("https://example.invalid/version.json")
 
+
+class MinecraftProcessEnvironmentTests(unittest.TestCase):
+    def test_removes_jvm_option_injection_variables_case_insensitively(self):
+        source = {
+            "PATH": "C:/Java/bin",
+            "JAVA_TOOL_OPTIONS": "-javaagent:unexpected.jar",
+            "_JAVA_OPTIONS": "-Xmx8G",
+            "jdk_java_options": "-Duser.home=other",
+            "LANG": "en_US.UTF-8",
+        }
+        result = minecraft_process_environment(source)
+        self.assertEqual(result, {"PATH": "C:/Java/bin", "LANG": "en_US.UTF-8"})
+        self.assertIn("JAVA_TOOL_OPTIONS", source)
+
+    def test_rejects_non_mapping_environment(self):
+        with self.assertRaisesRegex(ValueError, "mapping"):
+            minecraft_process_environment([])
 
 class ShutdownPolicyTests(unittest.TestCase):
     def test_background_workers_block_shutdown_before_process_prompt(self):
