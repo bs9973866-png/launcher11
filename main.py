@@ -5,6 +5,7 @@ import json
 import sys
 import urllib.request
 import uuid
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -12,7 +13,7 @@ from launcher_core import (ProcessOutputBuffer, SessionLogWriter, redact_sensiti
                             download_verified_version_json, download_verified_logging_config, resolve_library_artifacts,
                             download_verified_libraries, resolve_asset_objects, materialize_asset_index, extract_native_archives, verify_cached_native_archives,
                             discover_java_candidates, validate_java_executable, required_java_major,
-                            parse_extra_jvm_arguments, build_launch_plan, shutdown_block_reason, summarize_minecraft_exit, validate_offline_username, offline_profile_uuid, verify_cached_asset_objects, resolve_asset_index_reference, prepare_legacy_asset_directory, verify_cached_version_json,
+                            parse_extra_jvm_arguments, build_launch_plan, shutdown_block_reason, summarize_minecraft_exit, validate_offline_username, offline_profile_uuid, minecraft_process_environment, verify_cached_asset_objects, resolve_asset_index_reference, prepare_legacy_asset_directory, verify_cached_version_json,
                             install_temurin_runtime, search_modrinth_mods,
                             fetch_modrinth_compatible_version, download_verified_modrinth_file, list_installed_mods, remove_installed_mod,
                             fetch_fabric_loader_versions, install_fabric_loader, merge_fabric_profile_metadata,
@@ -25,7 +26,7 @@ from instance_profiles import (create_instance_profile, list_instance_profiles, 
                                 set_instance_profile_loader_profile, resolve_instance_mods_directory,
                                 resolve_instance_resource_directories)
 
-from PySide6.QtCore import Qt, QSettings, QThread, Signal, QProcess, QTimer, QUrl
+from PySide6.QtCore import Qt, QSettings, QThread, Signal, QProcess, QProcessEnvironment, QTimer, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QInputDialog,
@@ -2961,6 +2962,10 @@ class MainWindow(QMainWindow):
         process.setProgram(plan["argv"][0])
         process.setArguments(plan["argv"][1:])
         process.setWorkingDirectory(plan["cwd"])
+        child_environment = QProcessEnvironment()
+        for key, value in minecraft_process_environment(os.environ).items():
+            child_environment.insert(key, value)
+        process.setProcessEnvironment(child_environment)
         process.setProcessChannelMode(QProcess.ProcessChannelMode.SeparateChannels)
         process.readyReadStandardOutput.connect(self._minecraft_stdout)
         process.readyReadStandardError.connect(self._minecraft_stderr)
