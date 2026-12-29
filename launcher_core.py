@@ -1740,6 +1740,28 @@ def discover_java_candidates(extra_paths=None, environ=None, path_value=None, in
     return candidates
 
 
+
+_JAVA_ENVIRONMENT_OPTIONS = frozenset({
+    "JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS",
+})
+
+
+def minecraft_process_environment(environment=None):
+    """Copy the environment without JVM-wide option injection variables.
+
+    These variables are interpreted before command-line arguments and can
+    override managed launch settings or inject agents. Unrelated variables
+    are preserved and the caller's environment is never modified.
+    """
+    source = os.environ if environment is None else environment
+    if not hasattr(source, "items"):
+        raise ValueError("Process environment must be a mapping.")
+    return {
+        str(key): str(value)
+        for key, value in source.items()
+        if str(key).upper() not in _JAVA_ENVIRONMENT_OPTIONS
+    }
+
 def validate_java_executable(executable, expected_major=None, timeout=5):
     """Run java -version safely and report the detected major version."""
     if not isinstance(executable, (str, os.PathLike)):
