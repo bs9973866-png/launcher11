@@ -1756,11 +1756,15 @@ def minecraft_process_environment(environment=None):
     source = os.environ if environment is None else environment
     if not hasattr(source, "items"):
         raise ValueError("Process environment must be a mapping.")
-    return {
-        str(key): str(value)
-        for key, value in source.items()
-        if str(key).upper() not in _JAVA_ENVIRONMENT_OPTIONS
-    }
+    result = {}
+    for key, value in source.items():
+        key_text = str(key)
+        value_text = str(value)
+        if not key_text or "\x00" in key_text or "\x00" in value_text:
+            raise ValueError("Process environment contains an invalid key or value.")
+        if key_text.upper() not in _JAVA_ENVIRONMENT_OPTIONS:
+            result[key_text] = value_text
+    return result
 
 def validate_java_executable(executable, expected_major=None, timeout=5):
     """Run java -version safely and report the detected major version."""
