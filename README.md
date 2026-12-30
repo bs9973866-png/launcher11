@@ -44,7 +44,7 @@ Minecraft process completion distinguishes a normal zero exit, a non-zero game e
 
 ## JVM argument safety
 
-VOIDEX removes `JAVA_TOOL_OPTIONS`, `_JAVA_OPTIONS` and `JDK_JAVA_OPTIONS` from the Minecraft child-process environment. The JVM reads these variables before explicit launch arguments, so they could override managed settings or inject an agent. Other environment variables are preserved, and the system environment is not modified.
+VOIDEX removes `JAVA_TOOL_OPTIONS`, `_JAVA_OPTIONS` and `JDK_JAVA_OPTIONS` from the Minecraft child-process environment. The JVM reads these variables before explicit launch arguments, so they could override managed settings or inject an agent. Other environment variables are preserved, and the system environment is not modified. Environment entries are also checked for empty keys and embedded NUL bytes before they are passed to Qt, so malformed values fail with a controlled validation error.
 
 The RAM selector owns the launcher's initial and maximum heap settings. Custom JVM flags remain available for tuning, but VOIDEX rejects flags that would replace its managed heap size, classpath, native-library path, verified Log4j2 configuration, or Java launch mode. This prevents duplicate options from silently overriding the selected RAM or verified launch files. The Settings field groups quoted values containing spaces while preserving Windows backslashes, so a value such as `-Duser.home=C:\Users\Player` is not silently changed during tokenization.
 ## Requirements
