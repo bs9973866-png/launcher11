@@ -195,6 +195,16 @@ class MinecraftProcessEnvironmentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "mapping"):
             minecraft_process_environment([])
 
+    def test_rejects_nul_bytes_in_environment_keys_and_values(self):
+        for source in ({"BAD\x00KEY": "value"}, {"PATH": "bad\x00value"}):
+            with self.subTest(source=source):
+                with self.assertRaisesRegex(ValueError, "invalid key or value"):
+                    minecraft_process_environment(source)
+
+    def test_rejects_empty_environment_key(self):
+        with self.assertRaisesRegex(ValueError, "invalid key or value"):
+            minecraft_process_environment({"": "value"})
+
 class ShutdownPolicyTests(unittest.TestCase):
     def test_background_workers_block_shutdown_before_process_prompt(self):
         result = shutdown_block_reason(
