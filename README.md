@@ -110,3 +110,4 @@ The default Modrinth API opener installs `ModrinthApiRedirectHandler`, so redire
 Temurin release-metadata requests use a dedicated redirect policy: redirects must remain on the official `https://api.adoptium.net` origin. Downloaded JDK archives use a separate allowlist for official GitHub release asset hosts; the metadata policy is not reused for archive downloads.
 
 Launch planning validates the account UUID before substituting it into Minecraft arguments. Both canonical hyphenated UUIDs and compact 32-character hexadecimal UUIDs are accepted and normalized to the compact form required by the game. Malformed or non-hexadecimal identifiers block launch planning; VOIDEX never invents a replacement UUID.
+- `ProcessOutputBuffer` incrementally decodes UTF-8 and treats LF, CRLF, and standalone CR as line endings, so Java progress updates are emitted promptly instead of accumulating until a newline; unterminated lines remain bounded.
