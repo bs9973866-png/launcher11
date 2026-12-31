@@ -2629,9 +2629,16 @@ class ProcessOutputBufferTests(unittest.TestCase):
 
     def test_crlf_and_final_partial_line(self):
         buffer = ProcessOutputBuffer()
-        self.assertEqual(buffer.feed(b"first\r"), [])
-        self.assertEqual(buffer.feed(b"\nsecond\npartial"), ["first", "second"])
+        self.assertEqual(buffer.feed(b"first\r"), ["first"])
+        self.assertEqual(buffer.feed(b"\nsecond\npartial"), ["second"])
         self.assertEqual(buffer.feed(b"", final=True), ["partial"])
+
+    def test_standalone_carriage_returns_emit_progress_lines(self):
+        buffer = ProcessOutputBuffer()
+        self.assertEqual(buffer.feed(b"Downloading 10%\rDownloading 20%\r"), [
+            "Downloading 10%", "Downloading 20%"
+        ])
+        self.assertEqual(buffer.feed(b"\nDone\r", final=True), ["Done"])
 
     def test_invalid_utf8_is_replaced_without_crashing(self):
         buffer = ProcessOutputBuffer()
@@ -2660,16 +2667,13 @@ class ProcessOutputBufferTests(unittest.TestCase):
 
     def test_exact_limit_crlf_is_not_mistaken_for_truncated_output(self):
         buffer = ProcessOutputBuffer(max_line_chars=8)
-        self.assertEqual(buffer.feed(b"12345678\r"), [])
-        self.assertEqual(buffer.feed(b"\n"), ["12345678"])
+        self.assertEqual(buffer.feed(b"12345678\r"), ["12345678"])
+        self.assertEqual(buffer.feed(b"\n"), [])
 
-    def test_carriage_return_is_counted_if_it_is_not_followed_by_line_feed(self):
+    def test_standalone_carriage_return_does_not_count_toward_line_limit(self):
         buffer = ProcessOutputBuffer(max_line_chars=8)
-        self.assertEqual(buffer.feed(b"12345678\r"), [])
-        self.assertEqual(
-            buffer.feed(b"x\n"),
-            ["12345678 … [line truncated]"],
-        )
+        self.assertEqual(buffer.feed(b"12345678\r"), ["12345678"])
+        self.assertEqual(buffer.feed(b"x\n"), ["x"])
 
     def test_maximum_line_length_must_be_a_positive_integer(self):
         for value in (0, -1, True, 1.5, "8"):
