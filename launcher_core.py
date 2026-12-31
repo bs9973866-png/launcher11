@@ -84,30 +84,28 @@ class ProcessOutputBuffer:
         return line
 
     def feed(self, chunk: bytes, final: bool = False) -> list[str]:
+        """Decode chunks and emit lines for LF, CRLF, and standalone CR endings.
+
+        Java launchers and native libraries sometimes use carriage returns for
+        in-place progress updates. Treating CR as a delimiter keeps the UI
+        responsive and prevents those updates accumulating into one long line.
+        """
         if not isinstance(chunk, (bytes, bytearray, memoryview)):
             raise TypeError("Process output chunks must be bytes.")
         decoded = self._decoder.decode(bytes(chunk), final=final)
         lines = []
-        if self._pending_cr:
-            if decoded.startswith("\n"):
-                lines.append(self._finish_line())
-                decoded = decoded[1:]
-            elif decoded or final:
-                if decoded:
-                    self._append_segment("\r")
+        for character in decoded:
+            if self._pending_cr:
                 self._pending_cr = False
-
-        segments = decoded.split("\n")
-        for index, segment in enumerate(segments):
-            has_newline = index < len(segments) - 1
-            if segment.endswith("\r") and (has_newline or final):
-                segment = segment[:-1]
-            elif not has_newline and not final and segment.endswith("\r"):
-                segment = segment[:-1]
-                self._pending_cr = True
-            self._append_segment(segment)
-            if has_newline:
+                if character == "\n":
+                    continue
+            if character == "\r":
                 lines.append(self._finish_line())
+                self._pending_cr = True
+            elif character == "\n":
+                lines.append(self._finish_line())
+            else:
+                self._append_segment(character)
         if final:
             self._pending_cr = False
             if self._pending or self._line_truncated:
