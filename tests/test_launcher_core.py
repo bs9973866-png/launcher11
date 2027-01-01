@@ -285,7 +285,8 @@ class VersionMetadataTests(unittest.TestCase):
         self.assertEqual(required_java_major(data), 17)
 
     def test_rejects_malformed_explicit_java_requirement(self):
-        for value in ("21", {}, {"majorVersion": True}, {"majorVersion": 0}):
+        for value in ("21", {}, {"majorVersion": True},
+                      {"majorVersion": 0}, {"majorVersion": 100}):
             data = sample_metadata()
             data["javaVersion"] = value
             with self.subTest(value=value):
