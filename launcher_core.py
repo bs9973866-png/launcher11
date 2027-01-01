@@ -341,7 +341,8 @@ def required_java_major(version_metadata: dict) -> int:
     if not isinstance(java, dict):
         raise ValueError("Version metadata contains an invalid Java version requirement.")
     major = java.get("majorVersion")
-    if not isinstance(major, int) or isinstance(major, bool) or major < 1:
+    if (not isinstance(major, int) or isinstance(major, bool)
+            or not 1 <= major <= 99):
         raise ValueError("Version metadata contains an invalid Java major version.")
     return major
 
