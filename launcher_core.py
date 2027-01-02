@@ -92,6 +92,8 @@ class ProcessOutputBuffer:
         """
         if not isinstance(chunk, (bytes, bytearray, memoryview)):
             raise TypeError("Process output chunks must be bytes.")
+        if not isinstance(final, bool):
+            raise TypeError("Process output final flag must be a boolean.")
         decoded = self._decoder.decode(bytes(chunk), final=final)
         lines = []
         for character in decoded:
