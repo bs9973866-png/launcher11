@@ -3405,3 +3405,13 @@ class ModrinthApiRedirectHandlerTests(unittest.TestCase):
                 self.handler.redirect_request(
                     self.request, None, 302, "Found", {}, target
                 )
+
+class ProcessOutputFinalFlagTests(unittest.TestCase):
+    def test_feed_rejects_non_boolean_final_flag(self):
+        for value in (None, 0, 1, "false"):
+            with self.subTest(value=value), self.assertRaisesRegex(TypeError, "final flag must be a boolean"):
+                ProcessOutputBuffer().feed(b"output", final=value)
+
+    def test_feed_accepts_boolean_final_flag(self):
+        buffer = ProcessOutputBuffer()
+        self.assertEqual(buffer.feed(b"complete", final=True), ["complete"])
